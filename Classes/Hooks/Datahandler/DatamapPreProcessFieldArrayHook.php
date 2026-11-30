@@ -31,9 +31,16 @@ class DatamapPreProcessFieldArrayHook
     ) {
     }
 
-    protected function newElementAfterContainer(array $incomingFieldArray): array
+    protected function newElementAfterContainer(array $incomingFieldArray, DataHandler $dataHandler): array
     {
         if (isset($incomingFieldArray['sorting'])) {
+            return $incomingFieldArray;
+        }
+        // records created by DataHandler::copyRecord() are processed by a local DataHandler (DataHandler::getLocalTCE())
+        // which never processes transformations. Their target was already rewritten in CommandMapBeforeStartHook,
+        // and their tx_container_parent still holds the value of the source record until the paste update is applied.
+        // Up to TYPO3 14.3.11 such copies were identified by the "sorting" field, which is no longer passed (#787)
+        if ($dataHandler->dontProcessTransformations) {
             return $incomingFieldArray;
         }
         $record = $this->database->fetchOneRecord(-(int)$incomingFieldArray['pid']);
@@ -100,7 +107,7 @@ class DatamapPreProcessFieldArrayHook
         if (!isset($incomingFieldArray['pid']) || (int)$incomingFieldArray['pid'] >= 0) {
             return;
         }
-        $incomingFieldArray = $this->newElementAfterContainer($incomingFieldArray);
+        $incomingFieldArray = $this->newElementAfterContainer($incomingFieldArray, $dataHandler);
         $incomingFieldArray = $this->copyToLanguageElementInContainer($incomingFieldArray);
     }
 }
