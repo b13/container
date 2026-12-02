@@ -16,7 +16,7 @@ At b13, we've long supported gridelements, for which we are thankful, and have u
 
 However, we had our pain points in the past with all the solutions we've evaluated and worked with. These are our reasons:
 
-- We wanted an extension that works with multiple versions of TYPO3 Core with the same extension to support our company's [TYPO3 upgrade strategy](https://b13.com/solutions/typo3-upgrades).
+- We wanted an extension that works with multiple versions of TYPO3 Core with the same extension to support our company's [TYPO3 upgrade strategy](https://b13.com/services/typo3-upgrade?utm_source=container&utm_medium=readme).
 - We wanted to overcome issues when dealing with the `colPos` field and dislike any fixed value that isn't fully compatible with TYPO3 Core.
 - We wanted a thoroughly tested extension with multilingual and workspaces functionality.
 - We wanted an extension that only does one thing: EXT:container ONLY adds tools to create and render container elements. There are no FlexForms, no permission handling, or custom rendering.
@@ -304,8 +304,12 @@ To assure coding guidelines are fullfilled:
 
 ## Credits
 
-This extension was created by Achim Fritz in 2020 for [b13 GmbH, Stuttgart](https://b13.com).
+Container was created by Achim Fritz and is maintained by
+[b13 GmbH](https://b13.com/?utm_source=container&utm_medium=readme), Stuttgart, Germany.
 
-Find examples, use cases, and best practices for this extension in our [container blog series on b13.com](https://b13.com/blog/flexible-containers-and-grids-for-typo3).
+Find examples, use cases, and best practices for this extension in our [container blog series on b13.com](https://b13.com/knowledge/flexible-containers-and-grids-for-typo3?utm_source=container&utm_medium=readme).
 
-[Find more TYPO3 extensions we have developed](https://b13.com/useful-typo3-extensions-from-b13-to-you) that help us deliver value in client projects. As part of our work, we focus on testing and best practices to ensure long-term performance, reliability, and results in all our code.
+[Find more TYPO3 extensions we have developed](https://b13.com/useful-typo3-extensions-from-b13-to-you?utm_source=container&utm_medium=readme)
+that help us deliver value in client projects. As part of our work, we focus on
+testing and best practices to ensure long-term performance, reliability, and
+results in all our code.
