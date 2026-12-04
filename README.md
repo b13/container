@@ -309,7 +309,7 @@ Container was created by Achim Fritz and is maintained by
 
 Find examples, use cases, and best practices for this extension in our [container blog series on b13.com](https://b13.com/knowledge/flexible-containers-and-grids-for-typo3?utm_source=container&utm_medium=readme).
 
-[Find more TYPO3 extensions we have developed](https://b13.com/useful-typo3-extensions-from-b13-to-you?utm_source=container&utm_medium=readme)
+[Find more TYPO3 extensions we have developed](https://b13.com/typo3-extensions?utm_source=container&utm_medium=readme)
 that help us deliver value in client projects. As part of our work, we focus on
 testing and best practices to ensure long-term performance, reliability, and
 results in all our code.
