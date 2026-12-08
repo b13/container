@@ -53,6 +53,25 @@ class ContainerTest extends AbstractDatahandler
     }
 
     #[Test]
+    #[Group('v14-only')]
+    public function publishChildrenOfMissingContainer(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/PublishChildrenOfMissingContainer.csv');
+        $cmdmap = [
+            'tt_content' => [
+                2 => ['version' => ['action' => 'publish', 'swapWith' => 12]],
+                3 => ['version' => ['action' => 'publish', 'swapWith' => 13]],
+                4 => ['version' => ['action' => 'publish', 'swapWith' => 14]],
+                15 => ['version' => ['action' => 'publish', 'swapWith' => 15]],
+            ],
+        ];
+        $this->dataHandler->start([], $cmdmap, $this->backendUser);
+        $this->dataHandler->process_cmdmap();
+        self::assertSame([], $this->dataHandler->errorLog);
+        self::assertCSVDataSet(__DIR__ . '/Fixtures/PublishChildrenOfMissingContainerResult.csv');
+    }
+
+    #[Test]
     public function deleteContainerDeleteChildren(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/DeleteContainerDeleteChildren.csv');
