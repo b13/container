@@ -1,0 +1,8 @@
+"pages"
+,"uid","pid","title","slug"
+,1,0,"page-1","/"
+,2,0,"page-2","/page-2"
+"sys_workspace"
+,"uid","pid","title"
+,1,0,"test-ws"
+,2,0,"other-ws"
