@@ -20,6 +20,7 @@ use B13\Container\Integrity\Error\WrongLanguageWarning;
 use B13\Container\Integrity\Error\WrongParentError;
 use B13\Container\Integrity\Error\WrongPidError;
 use B13\Container\Tca\Registry;
+use TYPO3\CMS\Core\Versioning\VersionState;
 
 class Integrity
 {
@@ -85,17 +86,13 @@ class Integrity
                 // tx_container_parent should be nonDefaultLanguage container record uid
                 if (isset($defaultLanguageContainerRecords[$nonDefaultLanguageChildRecord['tx_container_parent']])) {
                     $containerRecord = $defaultLanguageContainerRecords[$nonDefaultLanguageChildRecord['tx_container_parent']];
-                    if ($containerRecord['pid'] !== $nonDefaultLanguageChildRecord['pid']) {
-                        $this->res['errors'][] = new WrongPidError($nonDefaultLanguageChildRecord, $containerRecord);
-                    }
+                    $this->checkPid($nonDefaultLanguageChildRecord, $containerRecord, $defaultLanguageContainerRecords);
                     $this->res['warnings'][] = new WrongLanguageWarning($nonDefaultLanguageChildRecord, $containerRecord);
                 } elseif (!isset($nonDefaultLanguageContainerRecords[$nonDefaultLanguageChildRecord['tx_container_parent']])) {
                     $this->res['warnings'][] = new NonExistingParentWarning($nonDefaultLanguageChildRecord);
                 } else {
                     $containerRecord = $nonDefaultLanguageContainerRecords[$nonDefaultLanguageChildRecord['tx_container_parent']];
-                    if ($containerRecord['pid'] !== $nonDefaultLanguageChildRecord['pid']) {
-                        $this->res['errors'][] = new WrongPidError($nonDefaultLanguageChildRecord, $containerRecord);
-                    }
+                    $this->checkPid($nonDefaultLanguageChildRecord, $containerRecord, $nonDefaultLanguageContainerRecords);
                     if ($containerRecord['sys_language_uid'] !== $nonDefaultLanguageChildRecord['sys_language_uid']) {
                         $this->res['errors'][] = new WrongL18nParentError($nonDefaultLanguageChildRecord, $containerRecord);
                     }
@@ -125,14 +122,35 @@ class Integrity
                 $this->res['warnings'][] = new NonExistingParentWarning($containerChildRecord);
             } else {
                 $containerRecord = $containerRecords[$containerChildRecord['tx_container_parent']];
-                if ($containerRecord['pid'] !== $containerChildRecord['pid']) {
-                    $this->res['errors'][] = new WrongPidError($containerChildRecord, $containerRecord);
-                }
+                $this->checkPid($containerChildRecord, $containerRecord, $containerRecords);
                 if (!in_array($containerChildRecord['colPos'], $colPosByCType[$containerRecord['CType']])) {
                     // can happen when container CType is changed
                     $this->res['warnings'][] = new UnusedColPosWarning($containerChildRecord, $containerRecord);
                 }
             }
+        }
+    }
+
+    /**
+     * A child in a workspace belongs to the version of its container in the same workspace,
+     * although tx_container_parent holds the uid of the live container.
+     */
+    private function checkPid(array $childRecord, array $containerRecord, array $containerRecords): void
+    {
+        if ($childRecord['t3ver_wsid'] > 0) {
+            if ($childRecord['t3ver_state'] === VersionState::DELETE_PLACEHOLDER->value) {
+                // stays on the page of the live record when the container is moved
+                return;
+            }
+            foreach ($containerRecords as $record) {
+                if ($record['t3ver_oid'] === $containerRecord['uid'] && $record['t3ver_wsid'] === $childRecord['t3ver_wsid']) {
+                    $containerRecord = $record;
+                    break;
+                }
+            }
+        }
+        if ($containerRecord['pid'] !== $childRecord['pid']) {
+            $this->res['errors'][] = new WrongPidError($childRecord, $containerRecord);
         }
     }
 }
