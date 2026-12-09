@@ -35,7 +35,7 @@ class ContentDefenderCest
         $I->clickNewContentElement($colPosSelector);
         $I->switchToIFrame();
         $I->waitForModal();
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"default\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"default\"]').click()");
         $I->waitForText('Header Only');
         $I->see('Header Only');
         $I->see('Images Only');
@@ -53,7 +53,7 @@ class ContentDefenderCest
         $I->clickNewContentElement($colPosSelector);
         $I->switchToIFrame();
         $I->waitForModal();
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"default\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"default\"]').click()");
         $I->waitForText('Header Only');
         $I->dontSee('Images Only');
     }
@@ -75,7 +75,7 @@ class ContentDefenderCest
 
         $I->switchToIFrame();
         $I->waitForModal();
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"default\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"default\"]').click()");
         $I->waitForText('Header Only');
         $I->dontSee('Images Only');
     }
@@ -92,9 +92,9 @@ class ContentDefenderCest
         $I->clickNewContentElement($colPosSelector);
         $I->switchToIFrame();
         $I->waitForModal();
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"default\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"default\"]').click()");
         $I->waitForText('Header Only');
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"default_header\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"default_header\"]').click()");
         $I->switchToContentFrame();
         $I->wait(0.5);
         $I->see('textmedia', 'select');
@@ -150,9 +150,9 @@ class ContentDefenderCest
         $I->clickNewContentElement($colPosSelector);
         $I->switchToIFrame();
         $I->waitForModal();
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"default\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"default\"]').click()");
         $I->waitForText('Header Only');
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"default_header\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"default_header\"]').click()");
         $I->switchToContentFrame();
         if ($I->getTypo3MajorVersion() > 13) {
             $I->waitForText('Create new Header Only');

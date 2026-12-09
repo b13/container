@@ -123,7 +123,7 @@ class WorkspaceCest
 
         $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').filter('header ')");
         $I->waitForText('Header Only');
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"default_header\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"default_header\"]').click()");
         $I->switchToContentFrame();
         $I->waitForText('Header Only [header]');
         $I->waitForText('right side [202]');
