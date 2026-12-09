@@ -95,12 +95,12 @@ class LayoutCest
         $I->waitForModal();
         $I->wait(0.5);
         if ($I->getTypo3MajorVersion() > 13) {
-            $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"container\"]').click()");
+            $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"container\"]').click()");
         } else {
             $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').filter('container')");
         }
         $I->wait(0.5);
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"container_b13-2cols-with-header-container\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"container_b13-2cols-with-header-container\"]').click()");
         $I->switchToContentFrame();
         $I->click('Save');
         $I->waitForElementNotVisible('#t3js-ui-block');
@@ -126,7 +126,7 @@ class LayoutCest
         $I->waitForModal();
 
         if ($I->getTypo3MajorVersion() > 13) {
-            $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"container\"]').click()");
+            $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"container\"]').click()");
         } else {
             $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').filter('container')");
         }
@@ -136,7 +136,7 @@ class LayoutCest
         // this also tests container-example eventListener
         // https://github.com/b13/container-example/commit/df2560e75966a73754b5d4ea091d14727c16f024
         $I->waitForText('mod -- Some Description of the Container');
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"container_b13-2cols\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"container_b13-2cols\"]').click()");
 
         $I->switchToContentFrame();
         $I->waitForText('2-cols-left');
@@ -165,7 +165,7 @@ class LayoutCest
 
         $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').filter('header ')");
         $I->waitForText('Header Only');
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"default_header\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"default_header\"]').click()");
 
         $I->switchToContentFrame();
         $I->see('header [200]');
@@ -190,7 +190,7 @@ class LayoutCest
 
         $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').filter('header ')");
         $I->waitForText('Header Only');
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"default_header\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"default_header\"]').click()");
 
         $I->switchToContentFrame();
         $I->click('Save');
@@ -221,7 +221,7 @@ class LayoutCest
 
         $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').filter('header ')");
         $I->waitForText('Header Only');
-        $I->executeJS("document.querySelector('" . $I->getNewRecordWizardSelector() . "').shadowRoot.querySelector('button[data-identifier=\"default_header\"]').click()");
+        $I->executeJS($I->getNewRecordWizardRoot() . ".querySelector('button[data-identifier=\"default_header\"]').click()");
 
         $I->switchToContentFrame();
         $I->click('Save');

@@ -110,6 +110,16 @@ class BackendTester extends \Codeception\Actor
         return 'typo3-backend-new-record-wizard';
     }
 
+    /**
+     * JavaScript expression for the element containing the wizard buttons: up to TYPO3 14.3.12
+     * the web component renders into a shadow DOM, since 14.3.13 (#109751) into the light DOM.
+     */
+    public function getNewRecordWizardRoot(): string
+    {
+        $wizard = "document.querySelector('" . $this->getNewRecordWizardSelector() . "')";
+        return '(' . $wizard . '.shadowRoot ?? ' . $wizard . ')';
+    }
+
     public function waitForModal(): void
     {
         if ($this->getTypo3MajorVersion() < 14) {
