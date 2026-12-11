@@ -2,8 +2,13 @@
     "name": "b13/container",
     "description": "Container Content Elements - Create Custom Container Content Elements for TYPO3",
     "type": "typo3-cms-extension",
-    "homepage": "https://b13.com",
+    "homepage": "https://b13.com/typo3-extensions/container?utm_source=packagist&utm_medium=referral&utm_campaign=container",
     "license": ["GPL-2.0-or-later"],
+    "support": {
+        "docs": "https://b13.com/typo3-extensions/container/documentation?utm_source=packagist&utm_medium=referral&utm_campaign=container",
+        "issues": "https://github.com/b13/container/issues",
+        "source": "https://github.com/b13/container"
+    },
     "require": {
         "typo3/cms-core": "^13.4 || ^14.3",
         "typo3/cms-backend": "^13.4 || ^14.3"
