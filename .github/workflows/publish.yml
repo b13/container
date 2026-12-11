@@ -2,46 +2,131 @@ name: publish
 
 on:
   push:
-    tag:
+    tags:
+      - '*'
+  workflow_dispatch:
 
 jobs:
   publish:
     name: Publish new version to TER
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
       TYPO3_API_TOKEN: ${{ secrets.TYPO3_API_TOKEN }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
+      # Only ever publish plain x.y.z tags. TER has no concept of pre-releases, and
+      # a typo in a tag name would otherwise be published under whatever it said.
       - name: Check tag
         run: |
-          if ! [[ ${{ github.ref }} =~ ^refs/tags/[0-9]{1,3}.[0-9]{1,3}.[0-9]{1,3}$ ]]; then
+          if ! [[ "${GITHUB_REF}" =~ ^refs/tags/[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]; then
+            echo "Refusing to publish '${GITHUB_REF}': expected a tag of the form 1.2.3."
             exit 1
           fi
+
       - name: Get version
         id: get-version
-        run: echo ::set-output name=version::${GITHUB_REF/refs\/tags\//}
+        run: echo "version=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
 
+      # The version lives in three places: the tag, ext_emconf.php, and
+      # composer.json (extra.typo3/cms.version). Refuse to publish if they differ.
+      - name: Check version consistency
+        run: |
+          version="${{ steps.get-version.outputs.version }}"
+          emconf=$(php -r '$_EXTKEY="container"; include "ext_emconf.php"; echo $EM_CONF[$_EXTKEY]["version"];')
+          composer=$(php -r 'echo json_decode(file_get_contents("composer.json"), true)["extra"]["typo3/cms"]["version"] ?? "";')
+          if [[ "${emconf}" != "${version}" || "${composer}" != "${version}" ]]; then
+            echo "Version mismatch: tag ${version}, ext_emconf.php ${emconf}, composer.json ${composer}."
+            exit 1
+          fi
+
+      # The notes of the GitHub release become the TER upload comment. Releases
+      # created on GitHub get a lightweight tag, so the tag carries no message.
+      # Falls back to a generic line when there is no release or no notes.
       - name: Get comment
         id: get-comment
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          readonly local comment=$(git tag -n10 -l ${{ steps.get-version.outputs.version }} | sed "s/^[0-9.]*[ ]*//g")
+          comment=$(gh release view "${{ steps.get-version.outputs.version }}" --repo "${GITHUB_REPOSITORY}" --json body --jq .body 2>/dev/null | tr -d '\r' || true)
           if [[ -z "${comment// }" ]]; then
-            echo ::set-output name=comment::Released version ${{ steps.get-version.outputs.version }} of container
-          else
-            echo ::set-output name=comment::$comment
+            comment="Released version ${{ steps.get-version.outputs.version }} of container"
           fi
+          {
+            echo "comment<<EOF"
+            echo "${comment}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # Build the package from git archive so the TER upload contains exactly what
+      # .gitattributes allows, the same content Composer users get.
+      - name: Build package
+        run: |
+          mkdir -p "${RUNNER_TEMP}/container"
+          git archive "${GITHUB_REF}" | tar -x -C "${RUNNER_TEMP}/container"
+          ls -la "${RUNNER_TEMP}/container"
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.3
+          php-version: 8.2
           extensions: intl, mbstring, json, zip, curl
 
       - name: Install tailor
-        run: composer global require typo3/tailor --prefer-dist --no-progress --no-suggest
+        run: composer global require typo3/tailor --prefer-dist --no-progress
 
       - name: Publish to TER
-        run: php ~/.composer/vendor/bin/tailor ter:publish --comment "${{ steps.get-comment.outputs.comment }}" ${{ steps.get-version.outputs.version }}
+        env:
+          COMMENT: ${{ steps.get-comment.outputs.comment }}
+        run: >
+          php ~/.composer/vendor/bin/tailor ter:publish
+          --path="${RUNNER_TEMP}/container"
+          --comment "${COMMENT}"
+          "${{ steps.get-version.outputs.version }}"
+          container
+
+  # Sets the documentation, repository and issue links on the TER page from
+  # composer.json. Runs after a successful publish and on manual dispatch.
+  links:
+    name: Update TER links
+    needs: publish
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || needs.publish.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TYPO3_EXTENSION_KEY: container
+      TYPO3_API_TOKEN: ${{ secrets.TYPO3_API_TOKEN }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.2
+          tools: composer
+
+      - name: Install tailor
+        run: composer global require typo3/tailor --prefer-dist --no-progress
+
+      - name: Update TER links
+        run: |
+          slug=$(jq -r .name composer.json | cut -d/ -f2)
+          docs=$(jq -r '.support.docs // .homepage' composer.json)
+          if [[ "$docs" == https://b13.com/* ]]; then
+            docs="${docs%%\?*}?utm_source=ter&utm_medium=referral&utm_campaign=${slug}"
+          fi
+          php ~/.composer/vendor/bin/tailor ter:update \
+            --composer "$(jq -r .name composer.json)" \
+            --manual "$docs" \
+            --repository "$(jq -r .support.source composer.json)" \
+            --issues "$(jq -r .support.issues composer.json)"
