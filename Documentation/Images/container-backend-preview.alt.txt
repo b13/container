@@ -1,0 +1,1 @@
+The backend preview of a single "2 Column Container With Header" element: the container's header bar on top, below it the grid with the column names "header", "left side" and "right side", each holding the content element placed in it: "What we do for you", "Planning" and "Support".

@@ -1,0 +1,1 @@
+The TYPO3 page module with a "2 Column Container With Header" below an ordinary text element. The container shows its own grid: a header column spanning the full width with one element, and a left and a right column below it with one text element each. Every column has its own "Create new content" button, except "right side", which takes one element and already holds it.

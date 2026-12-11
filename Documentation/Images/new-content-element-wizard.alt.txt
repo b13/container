@@ -1,0 +1,1 @@
+The "New Page Content" wizard of the TYPO3 backend on its "Container" tab, next to the tabs "Typical page content", "Lists", "Menu" and "Special elements". The tab lists the two containers registered by EXT:container_example, "2 Column Container With Header" and "2 Column", each with its icon, label and description.
