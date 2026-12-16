@@ -43,5 +43,13 @@ jobs:
       - name: Install tailor
         run: composer global require typo3/tailor --prefer-dist --no-progress --no-suggest
 
+      # TER shows support.docs of the uploaded composer.json as "Extension Manual".
+      # Only changes the copy that is uploaded, not the file in the repository.
+      - name: Use TER tracking for the docs link
+        run: |
+          composer="composer.json"
+          jq --indent 4 '(.support.docs // empty) |= if startswith("https://b13.com/") then sub("utm_source=packagist"; "utm_source=ter") else . end' "$composer" > "${RUNNER_TEMP}/composer.json"
+          mv "${RUNNER_TEMP}/composer.json" "$composer"
+
       - name: Publish to TER
         run: php ~/.composer/vendor/bin/tailor ter:publish --comment "${{ steps.get-comment.outputs.comment }}" ${{ steps.get-version.outputs.version }}
