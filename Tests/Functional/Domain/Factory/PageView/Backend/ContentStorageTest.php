@@ -85,4 +85,31 @@ class ContentStorageTest extends FunctionalTestCase
         $children = $contentStorage->getContainerChildren($containerRecord, 0);
         self::assertSame(0, count($children));
     }
+
+    #[Test]
+    public function onlyChildrenWithVersionInCurrentWorkspaceAreOverlaid(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixture/ContentStorage/changedChildrenInWorkspaces.csv');
+
+        $workspaceAspect = GeneralUtility::makeInstance(WorkspaceAspect::class, 1);
+        $database = $this->get(Database::class);
+        $context = GeneralUtility::makeInstance(Context::class);
+        $context->setAspect('workspace', $workspaceAspect);
+        $contentStorage = GeneralUtility::makeInstance(ContentStorage::class, $database, $context);
+        $containerRecord = ['uid' => 1, 'pid' => 1];
+        $children = $contentStorage->getContainerChildren($containerRecord, 0);
+        self::assertSame([2, 3, 4], array_column($children, 'uid'));
+        self::assertSame(['live 1', 'workspace 1', 'live 3'], array_column($children, 'header'));
+    }
+
+    #[Test]
+    public function fetchUidsOfVersionedRecordsReturnsLiveUidsOfGivenWorkspace(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixture/ContentStorage/changedChildrenInWorkspaces.csv');
+
+        $database = $this->get(Database::class);
+        self::assertSame([3 => 3], $database->fetchUidsOfVersionedRecords(1));
+        self::assertSame([4 => 4], $database->fetchUidsOfVersionedRecords(2));
+        self::assertSame([], $database->fetchUidsOfVersionedRecords(3));
+    }
 }

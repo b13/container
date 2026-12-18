@@ -72,9 +72,16 @@ class ContentStorage
 
     public function workspaceOverlay(array $records): array
     {
+        $versionedUids = [];
+        if ($this->workspaceId > 0 && $records !== []) {
+            $versionedUids = $this->database->fetchUidsOfVersionedRecords($this->workspaceId);
+        }
         $filtered = [];
         foreach ($records as $row) {
-            BackendUtility::workspaceOL('tt_content', $row, $this->workspaceId, true);
+            // workspaceOL() runs a query for each record, only call it if there is a version to overlay
+            if (isset($versionedUids[(int)$row['uid']])) {
+                BackendUtility::workspaceOL('tt_content', $row, $this->workspaceId, true);
+            }
             if ($row && VersionState::tryFrom($row['t3ver_state'] ?? 0) !== VersionState::DELETE_PLACEHOLDER) {
                 $filtered[] = $row;
             }

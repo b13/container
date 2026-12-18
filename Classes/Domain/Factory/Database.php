@@ -62,6 +62,33 @@ class Database
         return $rows;
     }
 
+    /**
+     * @return array<int, int> uids of all live records having a version in the given workspace, uid as key
+     */
+    public function fetchUidsOfVersionedRecords(int $workspaceId): array
+    {
+        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable('tt_content');
+        $queryBuilder->getRestrictions()
+            ->removeAll()
+            ->add(GeneralUtility::makeInstance(DeletedRestriction::class));
+        $uids = $queryBuilder->select('t3ver_oid')
+            ->from('tt_content')
+            ->where(
+                $queryBuilder->expr()->eq(
+                    't3ver_wsid',
+                    $queryBuilder->createNamedParameter($workspaceId, Connection::PARAM_INT)
+                ),
+                $queryBuilder->expr()->gt(
+                    't3ver_oid',
+                    $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)
+                )
+            )
+            ->executeQuery()
+            ->fetchFirstColumn();
+        $uids = array_map('intval', $uids);
+        return array_combine($uids, $uids);
+    }
+
     public function fetchOneRecord(int $uid): ?array
     {
         $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable('tt_content');
