@@ -2,46 +2,56 @@ name: publish
 
 on:
   push:
-    tag:
+    tags:
+      - '*'
 
 jobs:
   publish:
     name: Publish new version to TER
-    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
+      TYPO3_EXTENSION_KEY: container
       TYPO3_API_TOKEN: ${{ secrets.TYPO3_API_TOKEN }}
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Check tag
         run: |
-          if ! [[ ${{ github.ref }} =~ ^refs/tags/[0-9]{1,3}.[0-9]{1,3}.[0-9]{1,3}$ ]]; then
+          if ! [[ "${GITHUB_REF_NAME}" =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]; then
+            echo "Tag ${GITHUB_REF_NAME} is not a stable version, nothing to publish."
             exit 1
           fi
-      - name: Get version
-        id: get-version
-        run: echo ::set-output name=version::${GITHUB_REF/refs\/tags\//}
 
-      - name: Get comment
-        id: get-comment
+      - name: Get version and comment
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          readonly local comment=$(git tag -n10 -l ${{ steps.get-version.outputs.version }} | sed "s/^[0-9.]*[ ]*//g")
+          version="${GITHUB_REF_NAME}"
+          comment=$(gh release view "${version}" --repo "${GITHUB_REPOSITORY}" --json body --jq .body 2>/dev/null | tr -d '\r' || true)
           if [[ -z "${comment// }" ]]; then
-            echo ::set-output name=comment::Released version ${{ steps.get-version.outputs.version }} of container
-          else
-            echo ::set-output name=comment::$comment
+            comment="Released version ${version} of ${TYPO3_EXTENSION_KEY}"
           fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          {
+            echo "comment<<EOF"
+            echo "${comment}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: 8.3
           extensions: intl, mbstring, json, zip, curl
+          tools: composer
 
       - name: Install tailor
-        run: composer global require typo3/tailor --prefer-dist --no-progress --no-suggest
+        run: composer global require typo3/tailor --prefer-dist --no-progress
 
       # TER shows support.docs of the uploaded composer.json as "Extension Manual".
       # Only changes the copy that is uploaded, not the file in the repository.
@@ -52,4 +62,18 @@ jobs:
           mv "${RUNNER_TEMP}/composer.json" "$composer"
 
       - name: Publish to TER
-        run: php ~/.composer/vendor/bin/tailor ter:publish --comment "${{ steps.get-comment.outputs.comment }}" ${{ steps.get-version.outputs.version }}
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          COMMENT: ${{ steps.release.outputs.comment }}
+        run: php ~/.composer/vendor/bin/tailor ter:publish --comment "${COMMENT}" "${VERSION}"
+
+      - name: Update TER links
+        run: |
+          args=(--composer "$(jq -r .name composer.json)")
+          docs=$(jq -r '.support.docs // empty' composer.json)
+          source=$(jq -r '.support.source // empty' composer.json)
+          issues=$(jq -r '.support.issues // empty' composer.json)
+          [[ -n "${docs}" ]] && args+=(--manual "${docs}")
+          [[ -n "${source}" ]] && args+=(--repository "${source}")
+          [[ -n "${issues}" ]] && args+=(--issues "${issues}")
+          php ~/.composer/vendor/bin/tailor ter:update "${args[@]}"
