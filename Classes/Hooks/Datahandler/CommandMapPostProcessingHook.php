@@ -50,6 +50,10 @@ class CommandMapPostProcessingHook
         try {
             $container = $this->containerFactory->buildContainer($uid);
             $last = $dataHandler->copyMappingArray['tt_content'][$uid] ?? null;
+            if ($last === null) {
+                // container was not copied (e.g. a translation already exists), so there is nothing to attach children to
+                return;
+            }
             $containerId = $last;
             $pos = $this->containerService->getAfterContainerElementTarget($container);
             // move next record after last child

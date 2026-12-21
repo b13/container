@@ -54,6 +54,23 @@ class LocalizeTest extends AbstractDatahandler
     }
 
     #[Test]
+    public function copyContainerToLanguageWithExistingCopyDoesNotFail(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/Localize/CopyContainerToLanguageWithExistingCopyDoesNotFail.csv');
+        $cmdmap = [
+            'tt_content' => [
+                1 => [
+                    'copyToLanguage' => 1,
+                ],
+            ],
+        ];
+
+        $this->dataHandler->start([], $cmdmap, $this->backendUser);
+        $this->dataHandler->process_cmdmap();
+        self::assertCSVDataSet(__DIR__ . '/Fixtures/Localize/CopyContainerToLanguageWithExistingCopyDoesNotFailResult.csv');
+    }
+
+    #[Test]
     public function localizeContainerLocalizeChildren(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/Localize/LocalizeContainerLocalizeChildren.csv');
