@@ -62,6 +62,32 @@ class Database
         return $rows;
     }
 
+    public function fetchPreviousRecordByPid(int $pid, int $sorting): ?array
+    {
+        $queryBuilder = $this->getQueryBuilder();
+        $record = $queryBuilder->select('*')
+            ->from('tt_content')
+            ->where(
+                $queryBuilder->expr()->eq(
+                    'pid',
+                    $queryBuilder->createNamedParameter($pid, Connection::PARAM_INT)
+                ),
+                $queryBuilder->expr()->lt(
+                    'sorting',
+                    $queryBuilder->createNamedParameter($sorting, Connection::PARAM_INT)
+                )
+            )
+            ->orderBy('sorting', 'DESC')
+            ->addOrderBy('uid', 'DESC')
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchAssociative();
+        if ($record === false) {
+            return null;
+        }
+        return $record;
+    }
+
     public function fetchOneRecord(int $uid): ?array
     {
         $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable('tt_content');

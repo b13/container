@@ -112,4 +112,19 @@ class CopyToLanguageSortingTest extends AbstractDatahandler
         self::assertCSVDataSet(__DIR__ . '/Fixtures/CopyToLanguageSorting/LocalizeWithMultipleNestedElementsResult.csv');
         self::assertFalse((GeneralUtility::makeInstance(DatahandlerProcess::class))->areContentElementRestrictionsLooked());
     }
+
+    #[Test]
+    public function copyToLanguageKeepsOrderIfPreviousRecordIsAlreadyTranslated(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/CopyToLanguageSorting/CopyAfterTranslatedRecord.csv');
+        $cmdmap = [
+            'tt_content' => [
+                3 => ['copyToLanguage' => 1],
+                6 => ['copyToLanguage' => 1],
+            ],
+        ];
+        $this->dataHandler->start([], $cmdmap, $this->backendUser);
+        $this->dataHandler->process_cmdmap();
+        self::assertCSVDataSet(__DIR__ . '/Fixtures/CopyToLanguageSorting/CopyAfterTranslatedRecordResult.csv');
+    }
 }
