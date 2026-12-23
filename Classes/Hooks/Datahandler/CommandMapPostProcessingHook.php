@@ -13,6 +13,7 @@ namespace B13\Container\Hooks\Datahandler;
  */
 
 use B13\Container\Domain\Factory\ContainerFactory;
+use B13\Container\Domain\Factory\Database;
 use B13\Container\Domain\Factory\Exception;
 use B13\Container\Domain\Service\ContainerService;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
@@ -24,7 +25,7 @@ use TYPO3\CMS\Core\Utility\MathUtility;
 #[Autoconfigure(public: true)]
 class CommandMapPostProcessingHook
 {
-    public function __construct(protected ContainerFactory $containerFactory, protected ContainerService $containerService)
+    public function __construct(protected ContainerFactory $containerFactory, protected ContainerService $containerService, protected Database $database)
     {
     }
 
@@ -41,6 +42,7 @@ class CommandMapPostProcessingHook
         } elseif ($table === 'tt_content' && $command === 'localize') {
             $this->localizeChildren($id, (int)$value, $command, $dataHandler);
         } elseif ($table === 'tt_content' && $command === 'copyToLanguage') {
+            $this->moveCopyBehindPreviousContainer($id, $dataHandler);
             $this->copyToLanguageChildren($id, (int)$value, $command, $dataHandler);
         }
     }
@@ -55,23 +57,6 @@ class CommandMapPostProcessingHook
                 return;
             }
             $containerId = $last;
-            $pos = $this->containerService->getAfterContainerElementTarget($container);
-            // move next record after last child
-            // colPos is required in the update array, otherwise content restriction hooks
-            // (EXT:content_defender, EXT:container) cast the command value to int and use 1 as page uid
-            $cmd = ['tt_content' => [$last => [
-                'move' => [
-                    'target' => $pos,
-                    'action' => 'paste',
-                    'update' => [
-                        'colPos' => (int)$container->getContainerRecord()['colPos'],
-                    ],
-                ],
-            ]]];
-            $localDataHandler = GeneralUtility::makeInstance(DataHandler::class);
-            $localDataHandler->enableLogging = $dataHandler->enableLogging;
-            $localDataHandler->start([], $cmd, $dataHandler->BE_USER);
-            $localDataHandler->process_cmdmap();
             $children = $container->getChildRecords();
             foreach ($children as $record) {
                 $cmd = ['tt_content' => [$record['uid'] => [$command => $language]]];
@@ -103,6 +88,48 @@ class CommandMapPostProcessingHook
         } catch (Exception $e) {
             // nothing todo
         }
+    }
+
+    /**
+     * The core places a copy behind the translation of its previous record. It does not know about
+     * containers, so if that record is a container, the copy ends up in front of the container's children.
+     */
+    protected function moveCopyBehindPreviousContainer(int $uid, DataHandler $dataHandler): void
+    {
+        $copyUid = (int)($dataHandler->copyMappingArray['tt_content'][$uid] ?? 0);
+        $source = $this->database->fetchOneRecord($uid);
+        $copy = $this->database->fetchOneRecord($copyUid);
+        // children of a container are placed by copyToLanguageChildren() of their container
+        if ($copy === null || (int)($source['tx_container_parent'] ?? 0) > 0) {
+            return;
+        }
+        $previousRecord = $this->database->fetchPreviousRecordByPid((int)$copy['pid'], (int)$copy['sorting']);
+        if ($previousRecord === null) {
+            return;
+        }
+        try {
+            $container = $this->containerFactory->buildContainer((int)$previousRecord['uid']);
+        } catch (Exception $e) {
+            return;
+        }
+        if ($container->getChildRecords() === []) {
+            return;
+        }
+        // colPos is required in the update array, otherwise content restriction hooks
+        // (EXT:content_defender, EXT:container) cast the command value to int and use 1 as page uid
+        $cmd = ['tt_content' => [$copyUid => [
+            'move' => [
+                'target' => $this->containerService->getAfterContainerElementTarget($container),
+                'action' => 'paste',
+                'update' => [
+                    'colPos' => (int)$copy['colPos'],
+                ],
+            ],
+        ]]];
+        $localDataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $localDataHandler->enableLogging = $dataHandler->enableLogging;
+        $localDataHandler->start([], $cmd, $dataHandler->BE_USER);
+        $localDataHandler->process_cmdmap();
     }
 
     protected function localizeChildren(int $uid, int $language, string $command, DataHandler $dataHandler): void
